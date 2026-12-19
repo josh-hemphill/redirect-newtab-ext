@@ -2,19 +2,12 @@ name: Windows Chrome Stable acceptance
 
 on:
   workflow_dispatch:
-  # Bootstrap on the draft PR before workflow_dispatch is available on dev.
-  pull_request:
-    types: [synchronize]
-    paths:
-      - .github/workflows/windows-stable.yml
-      - test/windows/**
 
 permissions:
   contents: read
 
 jobs:
   acceptance:
-    if: github.event_name == 'workflow_dispatch' || (github.event.number == 20 && github.event.before == '1b1c26c841c74d8f159ad202458a67ca700a6f3f' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-2025
     timeout-minutes: 25
     env:
@@ -36,7 +29,7 @@ jobs:
           mkdir evidence
           python test/windows/prepare.py "$env:RUNNER_TEMP/candidate" | Tee-Object evidence/fixture.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m pip install pywinauto==0.6.9
+          python -m pip install --require-hashes --only-binary=:all: -r test/windows/requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           pnpm install --frozen-lockfile --prod=false
       - uses: actions/checkout@v4
