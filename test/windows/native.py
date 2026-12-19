@@ -10,7 +10,7 @@ if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("RU
 import win32con
 import win32gui
 import win32process
-from pywinauto import Desktop, keyboard
+from pywinauto import Desktop, keyboard, timings
 
 action, pid, *args = sys.argv[1:]
 pid = int(pid)
@@ -38,13 +38,33 @@ if action == "folder":
         sys.exit("PickerUnavailable")
     dialog = Desktop(backend="win32").window(handle=hwnd)
     dialog.wait("visible enabled", timeout=15)
-    foreground("#32770")
-    edits = [edit for edit in dialog.descendants(class_name="Edit") if edit.is_visible()]
-    field = max(edits, key=lambda edit: edit.rectangle().top)
-    field.set_edit_text(str(Path(args[0]).resolve(strict=True)))
-    foreground("#32770")
-    dialog.child_window(control_id=1, class_name="Button").click()
-    dialog.wait_not("visible", timeout=10)
+    path = str(Path(args[0]).resolve(strict=True))
+    # The shell can reset the field while restoring its last folder. Only
+    # resubmit a verified path to the original, still-foreground picker.
+    for attempt in range(3):
+        time.sleep(0.5)
+        if attempt and not win32gui.IsWindowVisible(hwnd):
+            break
+        if foreground("#32770") != hwnd:
+            sys.exit("PickerChanged")
+        edits = [edit for edit in dialog.descendants(class_name="Edit") if edit.is_visible()]
+        if not edits:
+            continue
+        field = max(edits, key=lambda edit: edit.rectangle().top)
+        field.set_edit_text(path)
+        time.sleep(0.2)
+        if field.window_text() != path:
+            continue
+        if foreground("#32770") != hwnd:
+            sys.exit("PickerChanged")
+        dialog.child_window(control_id=1, class_name="Button").click()
+        try:
+            dialog.wait_not("visible", timeout=3)
+            break
+        except timings.TimeoutError:
+            continue
+    else:
+        sys.exit("PickerDidNotAcceptPath")
 elif action == "keep":
     window = Desktop(backend="uia").window(handle=foreground())
     for button in window.descendants(control_type="Button", title="Keep it"):

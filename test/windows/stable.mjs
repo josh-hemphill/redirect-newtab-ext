@@ -18,7 +18,6 @@ const original = 'https://original.test/';
 const typed = 'https://typed.test/';
 const blank = 'chrome://newtab/';
 const root = mkdtempSync(join(process.env.RUNNER_TEMP, 'stable-'));
-const helper = join(root, 'helper');
 const candidate = join(process.env.RUNNER_TEMP, 'candidate');
 let scenario;
 let stage;
@@ -30,10 +29,13 @@ function record(data) {
 }
 
 async function exercise(upgrade, baseline) {
+	stage = 'setup';
 	const dir = join(root, scenario);
+	const helper = join(dir, 'helper');
+	await cp('test/helper', helper, { recursive: true });
+	await writeFile(join(helper, 'control.html'), '<!doctype html><title>Test control</title>');
 	const extension = join(dir, 'extension');
 	const source = baseline ? 'baseline/dist' : candidate;
-	stage = 'setup';
 	await cp(upgrade ? 'previous/dist' : source, extension, { recursive: true });
 	const context = await chromium.launchPersistentContext(join(dir, 'profile'), {
 		channel: 'chrome',
@@ -56,7 +58,7 @@ async function exercise(upgrade, baseline) {
 				await promisify(execFile)('python', ['test/windows/native.py', action, String(pid), ...args], { timeout: 35000 });
 			}
 			catch(error) {
-				record({ setupFailure: action, line: error.stderr?.match(/native\.py", line \d+/g)?.at(-1), pickerUnavailable: error.stderr?.includes('PickerUnavailable') });
+				record({ setupFailure: action, line: error.stderr?.match(/native\.py", line \d+/g)?.at(-1), pickerError: error.stderr?.match(/Picker(?:Unavailable|Changed|DidNotAcceptPath)/)?.[0] });
 				throw error;
 			}
 		}
@@ -180,8 +182,6 @@ async function exercise(upgrade, baseline) {
 
 async function main() {
 	try {
-		await cp('test/helper', helper, { recursive: true });
-		await writeFile(join(helper, 'control.html'), '<!doctype html><title>Test control</title>');
 		for (const baseline of [false, true]) {
 			for (const upgrade of [false, true]) {
 				scenario = (baseline ? 'baseline' : 'candidate') + (upgrade ? '-upgrade' : '-fresh');
