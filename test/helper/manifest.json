@@ -1,0 +1,1 @@
+{ "manifest_version": 3, "name": "Tab creation fixture", "version": "1", "permissions": ["tabs"], "background": { "service_worker": "worker.js" } }

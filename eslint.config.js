@@ -4,6 +4,7 @@ import antfu from '@antfu/eslint-config';
 export default antfu(
 	{
 		formatters: true,
+		ignores: ['.eslintrc.auto-import.json'],
 		pnpm: true,
 		typescript: {
 			tsconfigPath: 'tsconfig.json',
@@ -30,7 +31,7 @@ export default antfu(
 					'single',
 					{
 						avoidEscape: true,
-						allowTemplateLiterals: true,
+						allowTemplateLiterals: 'always',
 					},
 				],
 				'style/comma-dangle': [
@@ -106,14 +107,6 @@ export default antfu(
 				'warn',
 			],
 			'ts/ban-ts-comment': 'warn',
-			'import/extensions': [
-				'warn',
-				'ignorePackages',
-				{
-					vue: 'never',
-				},
-			],
-			'import/no-named-default': 'off',
 		},
 	},
 	{

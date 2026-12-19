@@ -1,7 +1,7 @@
 {
 	"name": "new-tab-redirect",
 	"type": "module",
-	"version": "2.1.1",
+	"version": "2.2.0",
 	"private": true,
 	"packageManager": "pnpm@10.19.0",
 	"description": "Redirect the browser's new tab to a custom URL",
@@ -10,9 +10,9 @@
 		"email": "dev@joshhemphill.com"
 	},
 	"license": "MIT",
-	"homepage": "https://github.com/josh-hemphill/newtab-redirect-ext",
-	"repository": "https://github.com/josh-hemphill/newtab-redirect-ext",
-	"issues": "https://github.com/josh-hemphill/newtab-redirect-ext/issues",
+	"homepage": "https://github.com/josh-hemphill/redirect-newtab-ext",
+	"repository": "https://github.com/josh-hemphill/redirect-newtab-ext",
+	"issues": "https://github.com/josh-hemphill/redirect-newtab-ext/issues",
 	"keywords": [
 		"chrome",
 		"extension",
@@ -29,6 +29,7 @@
 		"preview-https": "serve dist",
 		"test": "vitest",
 		"test:e2e": "cypress open",
+		"test:extension": "node test/extension.mjs",
 		"test:unit": "vitest",
 		"typecheck": "vue-tsc --noEmit",
 		"sizecheck": "vite-bundle-visualizer"
@@ -68,6 +69,8 @@
 		"fs-extra": "catalog:dev",
 		"globals": "catalog:dev",
 		"https-localhost": "catalog:dev",
+		"jsdom": "catalog:",
+		"playwright-core": "catalog:",
 		"rollup": "catalog:build",
 		"sass-embedded": "catalog:build",
 		"tsx": "catalog:dev",

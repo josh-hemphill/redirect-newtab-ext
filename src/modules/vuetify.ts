@@ -1,12 +1,12 @@
-import type { UserModule } from '~/types';
 import type { I18n } from 'vue-i18n';
-import { isDark } from '~/composables/dark';
+import type { UserModule } from '~/types';
 import { useI18n } from 'vue-i18n';
-
 // Vuetify
 import { createVuetify } from 'vuetify';
+
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
 import { createVueI18nAdapter } from 'vuetify/lib/locale/adapters/vue-i18n.mjs';
+import { isDark } from '~/composables/dark';
 // Styles
 import 'vuetify/styles';
 
@@ -34,5 +34,5 @@ export function getCreateVuetifyWi18n(i18n: I18n<R<any>, Record<string, unknown>
 }
 
 // https://github.com/antfu/vite-plugin-pwa#automatic-reload-when-new-content-available
-export const install: UserModule = async () => {
+export const install: UserModule = () => {
 };

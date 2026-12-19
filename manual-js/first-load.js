@@ -1,16 +1,41 @@
-/* eslint-disable no-undef */
+/* global chrome */
 
-if (window.location.href.includes('newtab')) {
-	chrome.storage.sync.get('settings', ({ settings }) => {
-		const parsedSettings = JSON.parse(settings?.value ?? '{}');
-		let url = parsedSettings?.redirectHistory?.[parsedSettings?.redirectHistoryIndex];
-		if (parsedSettings?.redirectEnabled && url) {
-			if (!url.includes('://'))
-				url = `https://${url}`;
-			// @ts-expect-error - chrome.tabs.update is not typed correctly (null is valid)
-			chrome.tabs.update(null, { url }).catch(() => {
-				console.error('Failed to update tab');
-			});
-		}
-	});
+async function redirectNewTab() {
+	let departed = false;
+	// A slow user navigation can start well before the old document is hidden.
+	function stop() {
+		departed = true;
+	}
+	window.addEventListener('beforeunload', stop, { once: true });
+	window.addEventListener('pagehide', stop, { once: true });
+
+	try {
+		const [tab, { settings }] = await Promise.all([
+			chrome.tabs.getCurrent(),
+			chrome.storage.sync.get('settings'),
+		]);
+		// Omitting the ID would navigate whichever tab is selected now.
+		if (departed || !Number.isInteger(tab?.id) || tab.id < 0 || !settings?.value)
+			return;
+
+		const { redirectEnabled, redirectHistory, redirectHistoryIndex } = JSON.parse(settings.value);
+		if (redirectEnabled !== true || !Array.isArray(redirectHistory) || !Number.isInteger(redirectHistoryIndex))
+			return;
+		const url = redirectHistory[redirectHistoryIndex];
+		if (typeof url !== 'string' || !url.trim())
+			return;
+
+		await chrome.tabs.update(tab.id, { url: url.includes('://') ? url : `https://${url}` });
+	}
+	catch {
+		// Storage and navigation errors can contain private destinations.
+		console.error('New Tab Redirect could not read settings or navigate this tab.');
+	}
+	finally {
+		window.removeEventListener('beforeunload', stop);
+		window.removeEventListener('pagehide', stop);
+	}
 }
+
+if (window.location.pathname === '/newtab.html')
+	void redirectNewTab();
