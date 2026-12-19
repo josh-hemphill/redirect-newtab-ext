@@ -12,7 +12,7 @@ The extension declares the `storage` permission for its settings.
 
 ## Build locally
 
-Use the Node.js and pnpm versions required by the packages in the lockfile. On Unix-like systems, install the `zip` command. The Windows build uses PowerShell's `Compress-Archive`.
+Use Node.js 26 and pnpm 10.19.0. On Unix-like systems, install the `zip` command. The Windows build uses PowerShell's `Compress-Archive`.
 
 ```sh
 pnpm install --frozen-lockfile
