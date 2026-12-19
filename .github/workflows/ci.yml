@@ -14,6 +14,8 @@ on:
       - ".github/workflows/**.yml"
       - ".github/actions/**.yml"
       - "src/**"
+      - "manual-js/**"
+      - "index.html"
       - "test/**"
       - "*.json"
       - "*.yaml"
@@ -23,6 +25,8 @@ on:
       - ".github/workflows/**.yml"
       - ".github/actions/**.yml"
       - "src/**"
+      - "manual-js/**"
+      - "index.html"
       - "test/**"
       - "*.json"
       - "*.yaml"
@@ -55,8 +59,15 @@ jobs:
           registry-url: https://registry.npmjs.org/
           cache: pnpm
 
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run test:unit --run
       - run: pnpm run build
+      - run: pnpm exec playwright-core install --with-deps chromium --no-shell
+      - name: Test the packaged extension
+        run: |
+          unzip -q newtab-redirect-*.zip -d "$RUNNER_TEMP/candidate"
+          diff -qr dist "$RUNNER_TEMP/candidate"
+          pnpm run test:extension "$RUNNER_TEMP/candidate"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
