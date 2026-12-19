@@ -1,0 +1,72 @@
+name: Windows Chrome Stable acceptance
+
+on:
+  workflow_dispatch:
+  # Bootstrap on the draft PR before workflow_dispatch is available on dev.
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/windows-stable.yml
+      - test/windows/**
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    if: github.event_name == 'workflow_dispatch' || (github.event.number == 20 && github.event.before == '0f0f3bcf069a2e00664acdc518d343d538cfdf92' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated desktop test
+        shell: pwsh
+        run: |
+          mkdir evidence
+          python test/windows/prepare.py "$env:RUNNER_TEMP/candidate" | Tee-Object evidence/fixture.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install pywinauto==0.6.9
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm install --frozen-lockfile --prod=false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1cf476095c5e37f15595cb82c02bbda976e397cb
+          path: previous
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cd2e5fb0fb7479f8a67645bf33dacf183a74bb34
+          path: baseline
+          persist-credentials: false
+      - name: Build 2.1.0 and the original PR 18 baseline
+        shell: pwsh
+        run: |
+          $env:NODE_ENV = "production"
+          foreach ($source in 'previous', 'baseline') {
+            Push-Location $source
+            pnpm install --frozen-lockfile --prod=false
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            pnpm exec vite-ssg build
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            Pop-Location
+          }
+      - name: Exercise matched profiles on Chrome Stable
+        run: node test/windows/stable.mjs
+      - name: Save synthetic evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-stable-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 14
