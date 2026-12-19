@@ -1,9 +1,23 @@
+shellEmulator: true
+
+trustPolicy: no-downgrade
+
 packages: []
 
 overrides:
+  '@vue/language-core@2>minimatch': 11.0.19
+  beasties>css-what: 8.1.0
+  css-select>css-what: 8.1.0
+  editorconfig>minimatch: 11.0.19
+  giget@1>tar: 8.1.10
+  js-beautify>glob: 14.0.6
+  oxfmt>tinypool: 2.2.0
   vite: catalog:build
   vue-tsc: catalog:dev
 
+catalog:
+  jsdom: 29.1.0
+  playwright-core: 1.66.1
 catalogs:
   build:
     '@crxjs/vite-plugin': ^2.2.1

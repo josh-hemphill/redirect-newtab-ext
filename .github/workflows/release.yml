@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -35,14 +35,16 @@ jobs:
 
       - name: Install pnpm
         uses: pnpm/action-setup@v3
+
+      - uses: actions/setup-node@v4
         with:
-          version: 10
+          node-version: 26
 
       - name: Install pnpm dependencies
         shell: bash
         run: pnpm install --frozen-lockfile --filter .
 
       - name: Changelog
-        run: pnpm dlx changelogithub --draft --assets 'newtab-redirect-*.zip'
+        run: pnpm exec changelogithub --draft --assets 'newtab-redirect-*.zip'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

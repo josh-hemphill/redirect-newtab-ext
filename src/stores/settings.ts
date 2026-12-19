@@ -14,7 +14,11 @@ export const useSettingsStore = defineStore('settings', () => {
 
 	async function initialize() {
 		if (!import.meta.env.SSR) {
-			await useChromeSync('settings', settings);
+			await useChromeSync('settings', settings, () => [
+				settings.redirectEnabled,
+				settings.redirectHistoryIndex,
+				settings.redirectHistory.length,
+			]);
 			ready = true;
 		}
 	}

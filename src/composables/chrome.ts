@@ -2,9 +2,9 @@ import type { Ref } from 'vue';
 import { chrome } from '~/types';
 
 const sync = chrome.storage.sync;
-export async function useChromeSync<T extends object>(key: string, parentValue: T): Promise<T>;
+export async function useChromeSync<T extends object>(key: string, parentValue: T, commitOn?: () => unknown): Promise<T>;
 export async function useChromeSync<T>(key: string, parentValue: Ref<T>): Promise<Ref<T>>;
-export async function useChromeSync<T extends object>(key: string, parentValue: T | Ref<T>): Promise<T | Ref<T>> {
+export async function useChromeSync<T extends object>(key: string, parentValue: T | Ref<T>, commitOn?: () => unknown): Promise<T | Ref<T>> {
 	interface RawValue { value: string; timestamp: number }
 	interface Obj { [key: string]: RawValue }
 	let lastTimestamp = 0;
@@ -32,21 +32,41 @@ export async function useChromeSync<T extends object>(key: string, parentValue: 
 
 		let internalValue = createRawValue(toValue(parentValue));
 
-		// Watch external changes and sync to storage
-		watchDebounced(parentValue, async (newValue) => {
-			const rawValue = createRawValue(toValue(newValue));
-			if (rawValue.value !== internalValue.value) {
-				internalValue = rawValue;
+		async function save() {
+			const rawValue = createRawValue(toValue(parentValue));
+			if (rawValue.value === internalValue.value)
+				return;
+			const previous = internalValue;
+			internalValue = rawValue;
+			try {
 				await sync.set({ [key]: rawValue });
 			}
-		}, { deep: true, debounce: 500 });
+			catch {
+				if (internalValue === rawValue)
+					internalValue = previous;
+				console.error('Could not save extension settings.');
+			}
+		}
+
+		// Batch text edits, but persist explicit selections before the popup closes.
+		watchDebounced(parentValue, save, { deep: true, debounce: 500 });
+		if (commitOn) {
+			watch(commitOn, save);
+			window.addEventListener('pagehide', () => {
+				void save();
+			});
+		}
 
 		// Listen for storage changes and update both refs
 		sync.onChanged.addListener((changes) => {
 			const change = changes[key];
 			if (change !== undefined && change.newValue !== undefined) {
-				internalValue = change.newValue as RawValue;
-				setValue(JSON.parse(internalValue.value) as T);
+				const incoming = change.newValue as RawValue;
+				if (incoming.value === internalValue.value)
+					return;
+				setValue(JSON.parse(incoming.value) as T);
+				// Local defaults may be absent from an older synced record.
+				internalValue = createRawValue(toValue(parentValue));
 			}
 		});
 	}

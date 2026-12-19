@@ -10,12 +10,12 @@
 	"i18n-ally.tabStyle": "tab",
 	"i18n-ally.sortKeys": true,
 	"i18n-ally.extract.ignoredByFiles": {
-		"vite.config.ts": true,
+		"vite.config.ts": true
 	},
 	"i18n-ally.enabledFrameworks": [
 		"vue",
 		"vue-sfc",
-		"i18next",
+		"i18next"
 	],
 	"i18n-ally.enabledParsers": [
 		"js",
@@ -31,7 +31,7 @@
 	"deno.enable": false,
 	"editor.linkedEditing": true,
 	"files.associations": {
-		"*.css": "postcss",
+		"*.css": "postcss"
 	},
 	"material-icon-theme.folders.associations": {
 		"locales": "I18n"
@@ -141,5 +141,5 @@
 		"package.json": "package-lock.json, pnpm*, .yarnrc*, yarn*, .eslint*, eslint*, .oxlint*, oxlint*, .prettier*, prettier*, .editorconfig"
 	},
 	"pnpmCatalogLens.enabled": true,
-	"vitest.rootConfig": "vite.config.ts",
+	"vitest.rootConfig": "vite.config.ts"
 }

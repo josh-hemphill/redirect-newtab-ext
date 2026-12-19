@@ -10,7 +10,7 @@ button:
 info:
   description: 重定向到新标签页或窗口
   explain_settings: 在此设置您的第一个URL重定向
-  random_daily_image: "来自{picsumDomain}的随机每日图片"
+  random_daily_image: '来自{picsumDomain}的随机每日图片'
   random_daily_image_author: '原始图片作者: {author}'
   settings: 设置
   title: 新标签页重定向
