@@ -1,5 +1,6 @@
 # 2.2.0 (unreleased)
 
+- Save new destinations and selection changes before the popup closes.
 - Redirect only the newly opened tab, even when it opens in the background.
 - Package the extension with manifest.json at the ZIP root.
 
