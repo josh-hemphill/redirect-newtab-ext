@@ -170,9 +170,11 @@ async function exercise(upgrade, baseline) {
 			}
 			stage = 'disabled';
 			await save(popup, { ...settings, value: JSON.stringify({ ...JSON.parse(settings.value), redirectEnabled: false }) });
+			await check(true, blank);
 			await check(false, blank);
 			stage = 'unconfigured';
 			await popup.evaluate(() => chrome.storage.sync.remove('settings'));
+			await check(true, blank);
 			await check(false, blank);
 		}
 		record({ result: baseline ? 'stall not reproduced' : 'passed' });
