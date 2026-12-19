@@ -8,28 +8,30 @@ on:
       - next
       - beta
       - alpha
-      - "*.x"
+      - '*.x'
     paths:
-      - "**.ts"
-      - ".github/workflows/**.yml"
-      - ".github/actions/**.yml"
-      - "src/**"
-      - "manual-js/**"
-      - "index.html"
-      - "test/**"
-      - "*.json"
-      - "*.yaml"
+      - '**.ts'
+      - '.github/workflows/**.yml'
+      - '.github/actions/**.yml'
+      - 'src/**'
+      - 'manual-js/**'
+      - index.html
+      - 'test/**'
+      - eslint.config.js
+      - '*.json'
+      - '*.yaml'
   pull_request:
     paths:
-      - "**.ts"
-      - ".github/workflows/**.yml"
-      - ".github/actions/**.yml"
-      - "src/**"
-      - "manual-js/**"
-      - "index.html"
-      - "test/**"
-      - "*.json"
-      - "*.yaml"
+      - '**.ts'
+      - '.github/workflows/**.yml'
+      - '.github/actions/**.yml'
+      - 'src/**'
+      - 'manual-js/**'
+      - index.html
+      - 'test/**'
+      - eslint.config.js
+      - '*.json'
+      - '*.yaml'
     types:
       - opened
       - synchronize
@@ -48,29 +50,34 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
       - uses: actions/setup-node@v4
         with:
-          node-version: latest
+          node-version: 26
           registry-url: https://registry.npmjs.org/
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+        if: runner.os == 'Linux'
+      - run: pnpm run typecheck
       - run: pnpm run test:unit --run
       - run: pnpm run build
+      - run: python test/archive.py "${{ runner.temp }}/candidate"
       - run: pnpm exec playwright-core install --with-deps chromium --no-shell
-      - name: Test the packaged extension
-        run: |
-          unzip -q newtab-redirect-*.zip -d "$RUNNER_TEMP/candidate"
-          diff -qr dist "$RUNNER_TEMP/candidate"
-          pnpm run test:extension "$RUNNER_TEMP/candidate"
+      - run: pnpm run test:extension "${{ runner.temp }}/candidate"
 
       - name: Upload build artifacts
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4
         with:
           name: build-artifacts
           path: newtab-redirect-*.zip
+          if-no-files-found: error

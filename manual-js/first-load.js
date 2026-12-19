@@ -3,7 +3,9 @@
 async function redirectNewTab() {
 	let departed = false;
 	// A slow user navigation can start well before the old document is hidden.
-	const stop = () => { departed = true; };
+	function stop() {
+		departed = true;
+	}
 	window.addEventListener('beforeunload', stop, { once: true });
 	window.addEventListener('pagehide', stop, { once: true });
 
